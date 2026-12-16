@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="10년 일기">
+<meta name="theme-color" content="#f7f2e7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<title>10년 일기</title>
+<style>
+  :root{
+    --paper:#fbf8f1; --bg:#f7f2e7; --ink:#2f2a24; --muted:#9b907f;
+    --line:#e7dcc8; --rule:#d9ccb4; --accent:#c8553d; --sun:#c8553d; --sat:#3d6fc8;
+    --serif:"Gowun Batang","Noto Serif KR","AppleMyungjo","Nanum Myeongjo",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    --lh:1.9em;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+  header{position:sticky;top:0;z-index:5;background:var(--bg);
+    padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid var(--rule)}
+  .nav{display:flex;align-items:center;justify-content:space-between;max-width:720px;margin:0 auto}
+  .arrow{width:44px;height:44px;font-size:26px;line-height:44px;border-radius:50%;color:var(--muted)}
+  .arrow:active{background:#ece4d4}
+  .title{position:relative;text-align:center;flex:1}
+  .title .date{font-family:var(--serif);font-size:30px;font-weight:700;letter-spacing:.02em}
+  .title .sub{font-size:11px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-top:2px}
+  .title input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  .tools{display:flex;align-items:center;justify-content:space-between;max-width:720px;margin:6px auto 0;font-size:12px}
+  .chip{padding:5px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
+  .chip.hidden{visibility:hidden}
+  #status{color:var(--muted);display:flex;align-items:center;gap:6px}
+  #status i{width:7px;height:7px;border-radius:50%;background:#7aa36b;display:inline-block}
+  #status.saving i,#status.editing i,#status.loading i{background:#d9a441}
+  #status.error i,#status.offline i{background:var(--accent)}
+  #status.none i,#status.demo i{background:var(--muted)}
+  .gear{font-size:18px;width:36px;height:30px;color:var(--muted)}
+
+  main{max-width:720px;margin:0 auto;padding:10px 10px calc(env(safe-area-inset-bottom) + 40px);transition:opacity .18s, transform .18s}
+  main.turn-next{opacity:0;transform:translateX(-18px)}
+  main.turn-prev{opacity:0;transform:translateX(18px)}
+  .demo-banner{font-size:12px;color:var(--accent);text-align:center;margin:4px 0 8px}
+
+  .row{display:flex;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:6px;
+    padding:10px 10px 8px;margin-bottom:8px}
+  .row.this-year{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .row.future{opacity:.55}
+  .row.none{opacity:.35}
+  .yr{width:46px;flex:none;text-align:center;padding-top:2px;border-right:1px dashed var(--rule);padding-right:8px}
+  .yr .y{display:block;font-family:var(--serif);font-weight:700;font-size:15px}
+  .this-year .yr .y{color:var(--accent)}
+  .yr .wd{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+  .yr .wd.sun{color:var(--sun)} .yr .wd.sat{color:var(--sat)}
+  textarea{flex:1;min-width:0;border:0;outline:0;resize:none;overflow:hidden;background-color:transparent;
+    font-family:var(--serif);font-size:16px;line-height:var(--lh);color:var(--ink);padding:0;margin:0;
+    min-height:calc(var(--lh) * 3);
+    background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--lh) - 1px),var(--line) calc(var(--lh) - 1px),var(--line) var(--lh));
+    background-attachment:local}
+  textarea::placeholder{color:#c7bba7}
+  textarea:disabled{background-image:none}
+
+  dialog{border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);
+    width:min(440px,calc(100vw - 24px));padding:18px}
+  dialog::backdrop{background:rgba(47,42,36,.35)}
+  dialog h2{font-family:var(--serif);margin:0 0 6px;font-size:20px}
+  dialog p{font-size:13px;color:#5d554a;line-height:1.6;margin:6px 0 12px}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  input[type=text],input[type=password]{width:100%;padding:10px;border:1px solid var(--rule);border-radius:8px;
+    background:#fff;font-size:16px;color:var(--ink)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .btn{padding:10px 14px;border-radius:8px;border:1px solid var(--rule);background:#fff;font-size:14px}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.danger{color:var(--accent);border-color:#e6b9ad}
+  #msg{font-size:13px;margin-top:10px;min-height:1.2em;line-height:1.5}
+  #msg.err{color:var(--accent)} #msg.ok{color:#4e7a40}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <button class="arrow" id="prev" aria-label="전날">‹</button>
+    <div class="title">
+      <div class="date" id="dateLabel">12월 16일</div>
+      <div class="sub" id="subLabel">DEC 16</div>
+      <input type="date" id="picker" aria-label="날짜 선택">
+    </div>
+    <button class="arrow" id="next" aria-label="다음날">›</button>
+  </div>
+  <div class="tools">
+    <button class="chip" id="todayBtn">오늘</button>
+    <span id="status"><i></i><span id="statusText"></span></span>
+    <button class="gear" id="gear" aria-label="설정">⚙</button>
+  </div>
+</header>
+
+<main id="page"></main>
+
+<dialog id="settings">
+  <form method="dialog" id="settingsForm">
+    <h2>연결 설정</h2>
+    <p>일기는 GitHub의 <b>비공개 저장소</b>에 저장됩니다. 토큰은 이 기기 안에만 보관되고 다른 곳으로 보내지지 않습니다(GitHub 제외).</p>
+    <label for="owner">GitHub 사용자 이름</label>
+    <input type="text" id="owner" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: judygeem">
+    <label for="repo">일기 데이터 저장소 이름 (Private)</label>
+    <input type="text" id="repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: diary-data">
+    <label for="branch">브랜치 (비워 두면 기본 브랜치)</label>
+    <input type="text" id="branch" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="main">
+    <label for="token">Fine-grained 토큰</label>
+    <input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+    <div id="msg"></div>
+    <div class="btns">
+      <button class="btn primary" id="connectBtn" type="button">연결 확인 후 저장</button>
+      <button class="btn" id="closeBtn" type="button">닫기</button>
+      <button class="btn" id="demoBtn" type="button">설정 없이 둘러보기</button>
+      <button class="btn danger" id="logoutBtn" type="button">이 기기에서 연결 해제</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+/* ── 설정: 연도 범위를 바꾸고 싶으면 여기만 고치면 된다 ── */
+const CONFIG = { START_YEAR: 2018, END_YEAR: 2028, DIR: "days", SAVE_DELAY_MS: 1500 };
+
+const MONTH_EN = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+const WD = ["일","월","화","수","목","금","토"];
+
+/* ── localStorage 도우미 ── */
+const LS = {
+  get(k, d = null){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} },
+  keys(prefix){ const out = []; try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k.startsWith(prefix)) out.push(k); } } catch {} return out; }
+};
+const KEY = {
+  settings: "tyd:settings",
+  cache:   md => `tyd:cache:${md}`,    // 서버에서 받은 마지막 내용 {data, sha}
+  pending: md => `tyd:pending:${md}`,  // 아직 저장 안 된 입력 {year: text}
+  demo:    md => `tyd:demo:${md}`
+};
+
+/* ── 날짜 도우미 (윤년 2024를 기준 달력으로 써서 2월 29일 페이지도 존재) ── */
+const pad = n => String(n).padStart(2, "0");
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+function todayMD(){ const d = new Date(); return `${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function parseMD(md){ const [m, d] = md.split("-").map(Number); return { m, d }; }
+function validMD(md){
+  if (!/^\d{2}-\d{2}$/.test(md)) return false;
+  const { m, d } = parseMD(md); const t = new Date(2024, m-1, d);
+  return t.getMonth() === m-1 && t.getDate() === d;
+}
+function shiftMD(md, delta){
+  const { m, d } = parseMD(md); const t = new Date(2024, m-1, d + delta);
+  return `${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+}
+function dateExists(y, md){ const { m, d } = parseMD(md); return !(m === 2 && d === 29 && !isLeap(y)); }
+function isFuture(y, md){
+  const { m, d } = parseMD(md); const now = new Date();
+  const t = new Date(y, m-1, d); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return t > today;
+}
+
+/* ── base64 <-> UTF-8 (한글 안전) ── */
+function b64ToUtf8(b64){
+  const bin = atob(String(b64).replace(/\s/g, ""));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function utf8ToB64(str){
+  const bytes = new TextEncoder().encode(str); let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function serialize(data){
+  const sorted = {}; Object.keys(data).sort().forEach(k => { sorted[k] = data[k]; });
+  return JSON.stringify(sorted, null, 2) + "\n";
+}
+
+/* ── 저장소 백엔드 ── */
+async function apiError(r){
+  let msg = `GitHub 응답 ${r.status}`;
+  try { const j = await r.json(); if (j.message) msg += `: ${j.message}`; } catch {}
+  const e = new Error(msg); e.status = r.status; return e;
+}
+class GitHubBackend {
+  constructor(s){ this.s = s; }
+  base(){ return `https://api.github.com/repos/${encodeURIComponent(this.s.owner)}/${encodeURIComponent(this.s.repo)}`; }
+  url(md){ return `${this.base()}/contents/${CONFIG.DIR}/${md}.json`; }
+  headers(){ return { "Authorization": `Bearer ${this.s.token}`, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }; }
+  async get(md){
+    const r = await fetch(`${this.url(md)}?ref=${encodeURIComponent(this.s.branch)}`, { headers: this.headers(), cache: "no-store" });
+    if (r.status === 404) return { data: {}, sha: null };
+    if (!r.ok) throw await apiError(r);
+    const j = await r.json();
+    const text = b64ToUtf8(j.content || "");
+    return { data: text.trim() ? JSON.parse(text) : {}, sha: j.sha };
+  }
+  async put(md, data, sha, message){
+    const body = { message, content: utf8ToB64(serialize(data)), branch: this.s.branch };
+    if (sha) body.sha = sha;
+    const r = await fetch(this.url(md), { method: "PUT", headers: { ...this.headers(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (r.status === 409 || r.status === 422){ const e = await apiError(r); e.conflict = true; throw e; }
+    if (!r.ok) throw await apiError(r);
+    const j = await r.json(); return j.content.sha;
+  }
+}
+class DemoBackend {
+  async get(md){ return { data: LS.get(KEY.demo(md), {}), sha: "demo" }; }
+  async put(md, data){ LS.set(KEY.demo(md), data); return "demo"; }
+}
+
+async function checkRepo(s){
+  const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(s.owner)}/${encodeURIComponent(s.repo)}`, {
+    headers: { "Authorization": `Bearer ${s.token}`, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, cache: "no-store" });
+  if (r.status === 401) throw new Error("토큰이 올바르지 않거나 만료되었습니다.");
+  if (r.status === 404) throw new Error("저장소를 찾을 수 없습니다. 사용자 이름, 저장소 이름, 그리고 토큰에 이 저장소가 선택되어 있는지 확인하세요.");
+  if (!r.ok) throw await apiError(r);
+  const j = await r.json();
+  if (!j.private) throw new Error("이 저장소는 공개(Public) 상태입니다. 일기를 지키기 위해 비공개(Private) 저장소만 연결할 수 있습니다.");
+  return j.default_branch || "main";
+}
+
+/* ── 앱 상태 ── */
+let backend = null;
+let current = todayMD();
+const remote = {};      // md -> {data, sha}
+const timers = {}, inflight = {}, again = {};
+const $ = id => document.getElementById(id);
+
+function setStatus(kind, text){
+  const map = { saved: "저장됨", saving: "저장 중…", editing: "입력 중…", loading: "불러오는 중…",
+                offline: "오프라인 · 기기에 임시 보관", error: "저장 실패 · 기기에 임시 보관", none: "연결 안 됨", demo: "체험 모드 · 이 기기에만 저장" };
+  $("status").className = kind;
+  $("statusText").textContent = text || map[kind] || "";
+}
+const pendingOf = md => LS.get(KEY.pending(md), {});
+
+/* ── 화면 그리기 ── */
+function autosize(ta){ ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
+
+function render(md, dir){
+  const { m, d } = parseMD(md);
+  $("dateLabel").textContent = `${m}월 ${d}일`;
+  $("subLabel").textContent = `${MONTH_EN[m-1]} ${d}` + (md === todayMD() ? " · TODAY" : "");
+  $("todayBtn").classList.toggle("hidden", md === todayMD());
+  const nowY = new Date().getFullYear();
+  $("picker").value = `${dateExists(nowY, md) ? nowY : 2024}-${md}`;
+
+  const data = (remote[md] && remote[md].data) || {};
+  const pend = pendingOf(md);
+  const page = $("page");
+  page.innerHTML = "";
+  if (backend instanceof DemoBackend){
+    const b = document.createElement("div"); b.className = "demo-banner";
+    b.textContent = "체험 모드입니다. 내용은 GitHub가 아니라 이 기기에만 저장됩니다."; page.appendChild(b);
+  }
+  for (let y = CONFIG.START_YEAR; y <= CONFIG.END_YEAR; y++){
+    const row = document.createElement("section");
+    row.className = "row"; row.dataset.year = y;
+    const exists = dateExists(y, md);
+    if (y === nowY) row.classList.add("this-year");
+    if (!exists) row.classList.add("none");
+    else if (isFuture(y, md)) row.classList.add("future");
+
+    const yr = document.createElement("div"); yr.className = "yr";
+    const ys = document.createElement("span"); ys.className = "y"; ys.textContent = y;
+    const ws = document.createElement("span"); ws.className = "wd";
+    if (exists){ const wd = new Date(y, m-1, d).getDay(); ws.textContent = WD[wd]; if (wd === 0) ws.classList.add("sun"); if (wd === 6) ws.classList.add("sat"); }
+    else ws.textContent = "—";
+    yr.append(ys, ws);
+
+    const ta = document.createElement("textarea");
+    ta.dataset.year = y;
+    ta.setAttribute("aria-label", `${y}년 ${m}월 ${d}일 일기`);
+    if (!exists){ ta.disabled = true; ta.placeholder = "이 해에는 없는 날"; }
+    else {
+      ta.value = (y in pend) ? pend[y] : (data[y] || "");
+      if (isFuture(y, md)) ta.placeholder = "아직 오지 않은 날";
+      ta.addEventListener("input", () => { autosize(ta); onInput(md, String(y), ta.value); });
+      ta.addEventListener("blur", () => flush(md));
+    }
+    row.append(yr, ta);
+    page.appendChild(row);
+  }
+  page.querySelectorAll("textarea").forEach(autosize);
+
+  if (dir){ page.classList.add(dir > 0 ? "turn-prev" : "turn-next"); requestAnimationFrame(() => requestAnimationFrame(() => page.classList.remove("turn-prev","turn-next"))); }
+  const mine = page.querySelector(".this-year");
+  if (mine) mine.scrollIntoView({ block: "center" });
+}
+
+function refreshValues(md){
+  const data = (remote[md] && remote[md].data) || {};
+  const pend = pendingOf(md);
+  document.querySelectorAll("#page textarea:not(:disabled)").forEach(ta => {
+    const y = ta.dataset.year;
+    if (ta === document.activeElement || y in pend) return;
+    const v = data[y] || "";
+    if (ta.value !== v){ ta.value = v; autosize(ta); }
+  });
+}
+
+/* ── 불러오기 / 저장 ── */
+async function load(md, dir){
+  flush(current);
+  current = md;
+  history.replaceState(null, "", "#" + md);
+  const cached = LS.get(KEY.cache(md));
+  if (cached && !remote[md]) remote[md] = cached;
+  render(md, dir);
+  if (!backend){ setStatus("none"); return; }
+  if (backend instanceof DemoBackend){ remote[md] = await backend.get(md); refreshValues(md); setStatus("demo"); return; }
+  try {
+    setStatus("loading");
+    const fresh = await backend.get(md);
+    remote[md] = fresh; LS.set(KEY.cache(md), fresh);
+    if (current === md) refreshValues(md);
+    if (Object.keys(pendingOf(md)).length) flush(md); else setStatus("saved");
+  } catch (e){
+    setStatus(navigator.onLine ? "error" : "offline", navigator.onLine ? `불러오기 실패: ${e.message}` : undefined);
+  }
+}
+
+function onInput(md, year, text){
+  const pend = pendingOf(md); pend[year] = text; LS.set(KEY.pending(md), pend);
+  setStatus("editing");
+  clearTimeout(timers[md]);
+  timers[md] = setTimeout(() => flush(md), CONFIG.SAVE_DELAY_MS);
+}
+
+async function flush(md){
+  clearTimeout(timers[md]);
+  if (!backend) return;
+  const pend = pendingOf(md);
+  if (!Object.keys(pend).length) return;
+  if (inflight[md]){ again[md] = true; return; }
+  inflight[md] = true;
+  if (md === current) setStatus("saving");
+  const apply = base => { const d = { ...base.data }; for (const [y, t] of Object.entries(pend)){ if (t.trim()) d[y] = t; else delete d[y]; } return d; };
+  const msg = `${md} (${Object.keys(pend).sort().join(", ")})`;
+  try {
+    let base = remote[md] || await backend.get(md);
+    let merged, sha;
+    try { merged = apply(base); sha = await backend.put(md, merged, base.sha, msg); }
+    catch (e){
+      if (!e.conflict) throw e;
+      base = await backend.get(md);               // 다른 기기에서 바뀌었으면 최신본 위에 덮어쓴다(바꾼 연도만)
+      merged = apply(base); sha = await backend.put(md, merged, base.sha, msg);
+    }
+    remote[md] = { data: merged, sha };
+    if (!(backend instanceof DemoBackend)) LS.set(KEY.cache(md), remote[md]);
+    const now = pendingOf(md);
+    for (const [y, t] of Object.entries(pend)) if (now[y] === t) delete now[y];
+    Object.keys(now).length ? LS.set(KEY.pending(md), now) : LS.del(KEY.pending(md));
+    if (md === current) setStatus(backend instanceof DemoBackend ? "demo" : (Object.keys(now).length ? "editing" : "saved"));
+  } catch (e){
+    if (md === current) setStatus(navigator.onLine ? "error" : "offline");
+    console.warn("save failed", md, e);
+  } finally {
+    inflight[md] = false;
+    if (again[md]){ again[md] = false; flush(md); }
+  }
+}
+
+function flushAllPending(){
+  LS.keys("tyd:pending:").forEach(k => flush(k.slice("tyd:pending:".length)));
+}
+
+/* ── 설정 창 ── */
+function openSettings(){
+  const s = LS.get(KEY.settings, {});
+  $("owner").value = s.owner || ""; $("repo").value = s.repo || "";
+  $("branch").value = s.mode === "github" ? (s.branch || "") : ""; $("token").value = s.token || "";
+  $("msg").textContent = ""; $("msg").className = "";
+  $("settings").showModal();
+}
+$("connectBtn").addEventListener("click", async () => {
+  const s = { mode: "github", owner: $("owner").value.trim(), repo: $("repo").value.trim(), branch: $("branch").value.trim(), token: $("token").value.trim() };
+  const msg = $("msg");
+  if (!s.owner || !s.repo || !s.token){ msg.className = "err"; msg.textContent = "사용자 이름, 저장소, 토큰을 모두 입력하세요."; return; }
+  msg.className = ""; msg.textContent = "확인 중…";
+  try {
+    const def = await checkRepo(s);
+    if (!s.branch) s.branch = def;
+    LS.set(KEY.settings, s);
+    backend = new GitHubBackend(s);
+    msg.className = "ok"; msg.textContent = "연결되었습니다. 비공개 저장소임을 확인했습니다.";
+    setTimeout(() => { $("settings").close(); load(current); flushAllPending(); }, 600);
+  } catch (e){ msg.className = "err"; msg.textContent = e.message; }
+});
+$("closeBtn").addEventListener("click", () => $("settings").close());
+$("demoBtn").addEventListener("click", () => {
+  LS.set(KEY.settings, { mode: "demo" }); backend = new DemoBackend();
+  $("settings").close(); load(current);
+});
+$("logoutBtn").addEventListener("click", () => {
+  const unsaved = LS.keys("tyd:pending:").length;
+  const q = unsaved ? `아직 GitHub에 저장되지 않은 날짜가 ${unsaved}개 있습니다. 그래도 이 기기에서 토큰과 임시 내용을 모두 지울까요?` : "이 기기에서 토큰과 캐시를 지울까요? (GitHub의 일기는 그대로 남습니다)";
+  if (!confirm(q)) return;
+  LS.keys("tyd:").forEach(k => LS.del(k));
+  for (const k in remote) delete remote[k];
+  backend = null; $("settings").close(); load(current);
+});
+
+/* ── 페이지 넘기기: 버튼, 날짜 선택, 키보드, 스와이프 ── */
+$("prev").addEventListener("click", () => load(shiftMD(current, -1), -1));
+$("next").addEventListener("click", () => load(shiftMD(current, +1), +1));
+$("todayBtn").addEventListener("click", () => load(todayMD()));
+$("gear").addEventListener("click", openSettings);
+$("picker").addEventListener("click", e => { try { e.target.showPicker(); } catch {} });
+$("picker").addEventListener("change", e => { const v = e.target.value; if (v) load(v.slice(5)); });
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT" || $("settings").open) return;
+  if (e.key === "ArrowLeft") $("prev").click();
+  if (e.key === "ArrowRight") $("next").click();
+});
+let touch = null;
+document.addEventListener("touchstart", e => {
+  if (e.touches.length !== 1 || (e.target.tagName === "TEXTAREA" && e.target === document.activeElement)) { touch = null; return; }
+  touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  if (!touch) return;
+  const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y; touch = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6){ dx < 0 ? $("next").click() : $("prev").click(); }
+}, { passive: true });
+
+/* ── 화면을 떠나거나 온라인이 되면 저장 재시도 ── */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") flush(current);
+  else if (current !== todayMD() && !document.querySelector("#page textarea:focus")) { /* 날짜가 바뀌었어도 보던 페이지 유지 */ }
+});
+window.addEventListener("online", flushAllPending);
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (validMD(h) && h !== current) load(h); });
+
+/* ── 시작 ── */
+(function start(){
+  const s = LS.get(KEY.settings);
+  if (s && s.mode === "github" && s.token) backend = new GitHubBackend(s);
+  else if (s && s.mode === "demo") backend = new DemoBackend();
+  const h = location.hash.slice(1);
+  load(validMD(h) ? h : todayMD());
+  if (!backend) openSettings(); else flushAllPending();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
