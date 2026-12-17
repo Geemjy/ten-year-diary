@@ -1,13 +1,13 @@
 {
-  "name": "10년 일기",
-  "short_name": "10년 일기",
+  "name": "주디",
+  "short_name": "주디",
   "description": "호보니치 5년 일기 스타일의 10년 일기",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f7f2e7",
-  "theme_color": "#f7f2e7",
+  "background_color": "#f5f2ea",
+  "theme_color": "#f5f2ea",
   "lang": "ko",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
