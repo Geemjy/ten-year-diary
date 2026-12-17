@@ -394,6 +394,7 @@ function render(md, dir){
   const data = (remote[md] && remote[md].data) || {};
   const pend = pendingOf(md);
   const page = $("page");
+  if (widthWatch) widthWatch.disconnect();          // 이전 페이지 칸들은 더 이상 지켜보지 않는다
   page.innerHTML = "";
   if (backend instanceof DemoBackend){
     const b = document.createElement("div"); b.className = "demo-banner";
@@ -423,6 +424,7 @@ function render(md, dir){
       ta.addEventListener("blur", () => flush(md));
     }
     const wrap = document.createElement("div"); wrap.className = "write"; wrap.appendChild(ta);
+    if (widthWatch) widthWatch.observe(wrap);
     const cam = document.createElement("button"); cam.className = "cam"; cam.type = "button"; cam.setAttribute("aria-label", `${y}년 사진 붙이기`);
     cam.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.3"/></svg>';
     cam.addEventListener("click", () => pickPhoto(md, String(y)));
@@ -431,11 +433,29 @@ function render(md, dir){
   }
   page.querySelectorAll("textarea").forEach(autosize);
   syncPhotos(md);
+  requestAnimationFrame(resizeAll);
 
   if (dir){ page.classList.add(dir > 0 ? "turn-prev" : "turn-next"); requestAnimationFrame(() => requestAnimationFrame(() => page.classList.remove("turn-prev","turn-next"))); }
   const mine = page.querySelector(".this-year");
   if (mine) mine.scrollIntoView({ block: "nearest" });
 }
+
+const resizeAll = () => document.querySelectorAll("#page textarea").forEach(autosize);
+const widthWatch = ("ResizeObserver" in window) ? new ResizeObserver(entries => {
+  for (const e of entries){
+    const w = Math.round(e.contentRect.width);
+    if (e.target.dataset.w === String(w)) continue;       // 높이만 바뀐 경우는 무시(무한 반복 방지)
+    e.target.dataset.w = String(w);
+    const ta = e.target.querySelector("textarea"); if (ta) autosize(ta);
+  }
+}) : null;
+// 글꼴(고운바탕)이 늦게 도착하면 글자 폭이 바뀌어 줄 수가 달라지므로 다시 잰다
+if (document.fonts){
+  document.fonts.ready.then(resizeAll);
+  if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", resizeAll);
+}
+window.addEventListener("pageshow", resizeAll);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") requestAnimationFrame(resizeAll); });
 
 function refreshValues(md){
   syncPhotos(md);
@@ -555,12 +575,14 @@ function syncPhotos(md){
     let el = row.querySelector(".photo");
     const has = !!ph[y] || busy.has(md + "|" + y);
     if (cam) cam.style.display = has ? "none" : "";
-    if (!has){ if (el) el.remove(); return; }
+    const ta = row.querySelector("textarea");
+    if (!has){ if (el){ el.remove(); if (ta) autosize(ta); } return; }
     if (!el){
       el = document.createElement("div"); el.className = "photo" + (Number(y) % 2 ? " l" : "");
       el.innerHTML = '<span class="tape"></span><img alt="">';
       el.addEventListener("click", () => openViewer(md, y));
       row.insertBefore(el, row.querySelector(":scope > .pencil-line"));
+      if (ta) autosize(ta);
     }
     el.classList.toggle("busy", busy.has(md + "|" + y));
     const img = el.querySelector("img");

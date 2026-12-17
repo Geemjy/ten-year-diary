@@ -1,5 +1,5 @@
 // 앱 화면(HTML, 아이콘)만 캐시한다. 일기 데이터(api.github.com)는 절대 캐시하지 않는다.
-const CACHE = "tyd-shell-v9";
+const CACHE = "tyd-shell-v10";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
